@@ -1,3 +1,4 @@
+
 """Pure decision logic; implement TODO 1 using the lab manual."""
 from datetime import date
 
@@ -19,5 +20,8 @@ def months_between(start, end):
 
 
 def choose_action(previous_checksum, incoming_checksum, force=False):
-    # TODO 1: return LOAD, SKIP or REPLACE.
-    raise NotImplementedError('Implement TODO 1 in the lab manual')
+    if previous_checksum is None:
+        return 'LOAD'
+    if previous_checksum == incoming_checksum and not force:
+        return 'SKIP'
+    return 'REPLACE'

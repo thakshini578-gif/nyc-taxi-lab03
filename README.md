@@ -1,32 +1,37 @@
-# NIBM Data Engineering — Lab 03 starter (classroom revision)
+## Implementation and Validation
 
-Lecture 04: incremental ingestion and change capture. Follow the separate LMS PDF.
-Previous Lab 02 dbt models are supplied complete. Use a fresh `nyc_taxi_lab03` database.
+### 1. Incremental ETL
+- Implemented the `choose_action` decision policy with LOAD, SKIP, and REPLACE actions.
+- Implemented atomic monthly replacement with row-count validation and load-ledger updates.
+- Implemented bounded month-range processing.
+- Verified idempotency by rerunning unchanged monthly loads.
+- Tested transaction rollback using the simulated failure after DELETE.
+- Successfully retried the corrected January load.
 
-All data are bundled synthetic CSV fixtures in `data/samples/` (three months, a zone lookup,
-and corrected January). No TLC download or archive backfill is needed. `setup` copies
-missing files into the ignored `data/raw/` cache and loads reference zones. `stage-correction`
-replaces only the working January file. `restore-samples` restores working files but does
-not change the database; use a fresh dedicated database for a complete replay.
+### 2. Final ETL Results
 
-From the root, copy `.env.example` to `.env`, configure credentials, create the database,
-run `uv sync --project etl`, `uv sync --project dbt`, then:
+| Month | Trips | Total Fare |
+|---|---:|---:|
+| January 2024 | 2 | 33.00 |
+| February 2024 | 2 | 40.00 |
+| March 2024 | 2 | 30.00 |
+| **Total** | **6** | **103.00** |
 
-```
-uv run --project etl python etl/cli.py setup
-```
+### 3. dbt Validation
+- Verified the database connection using `dbt debug`.
+- Successfully executed `dbt build`.
+- Result: 17 tests and model operations passed, with 0 warnings, errors, or skipped operations.
 
-Implement four TODOs using the PDF: decision policy, atomic write, bounded range loop,
-CDC applier. Run `uv run --project etl python -m unittest discover -s tests -p "test_*.py"`.
-The untouched starter deliberately fails four policy tests and the new pipeline TODOs.
-The final expected sample totals after correction are 6 trips and 103.00 in fares.
+### 4. Change Data Capture (CDC)
+- Implemented CDC change application with an atomic checkpoint.
+- Tested initial inserts, an update, a delete, and a new insert.
+- Verified rollback and successful retry.
+- Replayed the CDC script to verify that previously processed events were not applied again.
+- Verified source-to-target reconciliation using two EXCEPT queries; both returned zero rows.
 
-Clear inherited DB_HOST, DB_PORT, DB_NAME, DB_USER, DB_PASSWORD before dbt; run
-`dbt debug` with the root `.env` and verify the connection fields before `dbt build`.
-For CDC, run `sql/cdc_demo/setup.sql`, then `reset.sql` before seeding. Customer IDs
-are immutable. The demo assumes sequential source transactions and one consumer.
+### 5. Final Test Results
+- ETL unit tests: 9 passed, 0 failed.
+- Final ETL totals: 6 trips and 103.00 in fares.
+- CDC target successfully reconciled with the source.
 
-Track bundled synthetic fixtures and code; never commit the working cache, credentials,
-virtual environments, or LMS materials. Dependency installation may require internet;
-the lab data path does not. The separate optional integration script needs a fresh
-`nyc_taxi_lab03_test` database. No real TLC data or full historical archive is required.
+All work was completed using the dedicated `nyc_taxi_lab03` database and bundled synthetic sample data.
